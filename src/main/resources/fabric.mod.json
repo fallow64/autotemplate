@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "dftc",
+  "version": "${version}",
+  "name": "DFTC",
+  "description": "A Fabric mod",
+  "authors": [],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "assets/dftc/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.fallow.dftc.DFTC"
+    ]
+  },
+  "mixins": [
+    "dftc.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.2",
+    "minecraft": "~1.21.8",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
