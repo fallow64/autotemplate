@@ -14,9 +14,7 @@
       "dev.fallow.autotemplate.AutoTemplateClient"
     ]
   },
-  "mixins": [
-    "autotemplate.mixins.json"
-  ],
+  "mixins": [],
   "depends": {
     "fabricloader": ">=0.18.2",
     "minecraft": "~1.21.8",

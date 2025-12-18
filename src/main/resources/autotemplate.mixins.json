@@ -1,9 +1,0 @@
-{
-  "required": true,
-  "package": "dev.fallow.autotemplate.mixin.client",
-  "compatibilityLevel": "JAVA_21",
-  "client": [],
-  "injectors": {
-    "defaultRequire": 1
-  }
-}
