@@ -24,18 +24,29 @@ import java.util.List;
  * Templates are placed in a grid layout starting from the plot's dev origin.
  */
 public class TemplatePlacer {
+    // Grid layout constants
     private static final int TEMPLATES_PER_ROW = 6;
     private static final int X_SPACING = 3;
     private static final int Y_SPACING = 5;
+    private static final double POSITION_TOLERANCE = 0.1;
 
+    // Configuration
     private final Vec3i devOrigin;
     private final List<ItemStack> templates;
     private final TemplatePlacerConfig config;
 
+    // State machine
+    private PlaceState state = PlaceState.IDLE;
     private int currentIndex = 0;
     private int ticksUntilNext = 0;
-    private PlaceState state = PlaceState.IDLE;
+
+    // Current template tracking
+    private Vec3i currentTemplatePos = null;
     private Vec3d targetPos = null;
+
+    // World access and placement strategy
+    private MinecraftClient client = null;
+    private int nextSearchIndex = 0;
 
     private enum PlaceState {
         IDLE,
@@ -86,6 +97,10 @@ public class TemplatePlacer {
         }
     }
 
+    // ========================================
+    // Constructors
+    // ========================================
+
     public TemplatePlacer(Vec3i devOrigin, List<ItemStack> templates) {
         this(devOrigin, templates, TemplatePlacerConfig.DEFAULT);
     }
@@ -97,21 +112,9 @@ public class TemplatePlacer {
         Flint.getUser().sendMessage(new InfoMessage("Templates to place: " + templates.size()));
     }
 
-    /**
-     * Calculate position for template at given index.
-     * Layout: 6 templates per row, 3-block x-spacing, 4-block y-spacing between rows.
-     * First template at (-1, 1, 1) offset from devOrigin.
-     */
-    private Vec3i getTemplatePosition(int index) {
-        int row = index / TEMPLATES_PER_ROW;
-        int col = index % TEMPLATES_PER_ROW;
-
-        int x = devOrigin.getX() - 1 - (col * X_SPACING);
-        int y = devOrigin.getY() + 1 + (row * Y_SPACING);
-        int z = devOrigin.getZ() + 1;
-
-        return new Vec3i(x, y, z);
-    }
+    // ========================================
+    // Public Methods
+    // ========================================
 
     public void run() {
         if (Runner.isRunning()) {
@@ -128,11 +131,14 @@ public class TemplatePlacer {
         Runner.start(this);
     }
 
+    // ========================================
+    // State Machine Tick Handler
+    // ========================================
+
     private void tick(MinecraftClient client) {
-        if (currentIndex >= templates.size()) {
-            // done!
-            Flint.getUser().sendMessage(new InfoMessage("Finished placing " + templates.size() + " templates!"));
-            Runner.active = null;
+        this.client = client;
+
+        if (isComplete()) {
             return;
         }
 
@@ -148,78 +154,161 @@ public class TemplatePlacer {
         }
 
         switch (state) {
-            case TELEPORTING_UP -> {
-                MovementUtil.ensureFlying(player);
+            case TELEPORTING_UP -> handleTeleportingUp(player);
+            case TELEPORTING_HORIZONTAL -> handleTeleportingHorizontal(player);
+            case GIVING_ITEM -> handleGivingItem(player);
+            case PLACING -> handlePlacing(player);
+            case WAITING -> handleWaiting();
+            default -> {}
+        }
+    }
 
-                if (targetPos == null) {
-                    Vec3i pos = getTemplatePosition(currentIndex);
-                    targetPos = new Vec3d(pos.getX() - 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-                }
+    private boolean isComplete() {
+        if (currentIndex >= templates.size()) {
+            Flint.getUser().sendMessage(new InfoMessage("Finished placing " + templates.size() + " templates!"));
+            Runner.active = null;
+            return true;
+        }
+        return false;
+    }
 
-                Vec3d currentPos = player.getPos();
-                double verticalDistance = targetPos.y - currentPos.y;
+    // ========================================
+    // State Handlers
+    // ========================================
 
-                if (verticalDistance <= 0.1) {
-                    state = PlaceState.TELEPORTING_HORIZONTAL;
-                } else {
-                    Vec3d verticalTarget = new Vec3d(currentPos.x, targetPos.y, currentPos.z);
-                    Vec3d newPos = MovementUtil.moveToward(currentPos, verticalTarget, config.maxMoveDistance());
-                    MovementUtil.teleportTo(player, newPos);
-                }
-                ticksUntilNext = config.moveStepDelay();
-            }
-            case TELEPORTING_HORIZONTAL -> {
-                Vec3d currentPos = player.getPos();
-                Vec3d horizontalTarget = new Vec3d(targetPos.x, currentPos.y, targetPos.z);
-                double distance = MovementUtil.horizontalDistance(currentPos, horizontalTarget);
+    private void handleTeleportingUp(ClientPlayerEntity player) {
+        MovementUtil.ensureFlying(player);
 
-                if (distance <= 0.1) {
-                    targetPos = null;
-                    state = PlaceState.GIVING_ITEM;
-                    ticksUntilNext = config.afterArriveDelay();
-                } else {
-                    Vec3d newPos = MovementUtil.moveToward(currentPos, horizontalTarget, config.maxMoveDistance());
-                    MovementUtil.teleportTo(player, newPos);
-                    ticksUntilNext = config.moveStepDelay();
-                }
-            }
-            case GIVING_ITEM -> {
-                ItemStack item = templates.get(currentIndex);
+        if (currentTemplatePos == null) {
+            currentTemplatePos = getTemplatePosition();
+        }
 
-                int slot = player.getInventory().getSelectedSlot();
-                player.getInventory().setStack(slot, item);
+        if (targetPos == null) {
+            targetPos = new Vec3d(
+                currentTemplatePos.getX() - 0.5,
+                currentTemplatePos.getY() + 0.5,
+                currentTemplatePos.getZ() + 0.5
+            );
+        }
 
-                ClientPlayNetworkHandler connection = player.networkHandler;
-                connection.sendPacket(new CreativeInventoryActionC2SPacket(
-                        36 + slot,
-                        item
-                ));
+        Vec3d currentPos = player.getPos();
+        double verticalDistance = Math.abs(targetPos.y - currentPos.y);
 
-                state = PlaceState.PLACING;
-                ticksUntilNext = config.afterGiveItemDelay();
-            }
-            case PLACING -> {
-                Vec3i pos = getTemplatePosition(currentIndex);
-                BlockPos blockPos = new BlockPos(pos.getX(), pos.getY() - 1, pos.getZ());
+        if (verticalDistance <= POSITION_TOLERANCE) {
+            state = PlaceState.TELEPORTING_HORIZONTAL;
+        } else {
+            Vec3d verticalTarget = new Vec3d(currentPos.x, targetPos.y, currentPos.z);
+            Vec3d newPos = MovementUtil.moveToward(currentPos, verticalTarget, config.maxMoveDistance());
+            MovementUtil.teleportTo(player, newPos);
+        }
 
-                BlockHitResult hitResult = new BlockHitResult(
-                        Vec3d.ofCenter(blockPos),
-                        Direction.UP,
-                        blockPos,
-                        false
-                );
+        ticksUntilNext = config.moveStepDelay();
+    }
 
-                client.interactionManager.interactBlock(player, Hand.MAIN_HAND, hitResult);
+    private void handleTeleportingHorizontal(ClientPlayerEntity player) {
+        Vec3d currentPos = player.getPos();
+        Vec3d horizontalTarget = new Vec3d(targetPos.x, currentPos.y, targetPos.z);
+        double distance = MovementUtil.horizontalDistance(currentPos, horizontalTarget);
 
-                state = PlaceState.WAITING;
-                ticksUntilNext = config.afterPlaceDelay();
-            }
-            case WAITING -> {
-                currentIndex++;
-                state = PlaceState.TELEPORTING_UP;
-            }
-            default -> {
+        if (distance <= POSITION_TOLERANCE) {
+            targetPos = null;
+            state = PlaceState.GIVING_ITEM;
+            ticksUntilNext = config.afterArriveDelay();
+        } else {
+            Vec3d newPos = MovementUtil.moveToward(currentPos, horizontalTarget, config.maxMoveDistance());
+            MovementUtil.teleportTo(player, newPos);
+            ticksUntilNext = config.moveStepDelay();
+        }
+    }
+
+    private void handleGivingItem(ClientPlayerEntity player) {
+        ItemStack item = templates.get(currentIndex);
+        int slot = player.getInventory().getSelectedSlot();
+
+        player.getInventory().setStack(slot, item);
+
+        ClientPlayNetworkHandler connection = player.networkHandler;
+        connection.sendPacket(new CreativeInventoryActionC2SPacket(36 + slot, item));
+
+        state = PlaceState.PLACING;
+        ticksUntilNext = config.afterGiveItemDelay();
+    }
+
+    private void handlePlacing(ClientPlayerEntity player) {
+        BlockPos blockPos = new BlockPos(
+            currentTemplatePos.getX(),
+            currentTemplatePos.getY() - 1,
+            currentTemplatePos.getZ()
+        );
+
+        BlockHitResult hitResult = new BlockHitResult(
+            Vec3d.ofCenter(blockPos),
+            Direction.UP,
+            blockPos,
+            false
+        );
+
+        client.interactionManager.interactBlock(player, Hand.MAIN_HAND, hitResult);
+
+        state = PlaceState.WAITING;
+        ticksUntilNext = config.afterPlaceDelay();
+    }
+
+    private void handleWaiting() {
+        currentIndex++;
+        currentTemplatePos = null;
+        state = PlaceState.TELEPORTING_UP;
+    }
+
+    // ========================================
+    // Placement Strategy Methods
+    // ========================================
+
+    /**
+     * Calculate position for the current template based on the configured strategy.
+     */
+    private Vec3i getTemplatePosition() {
+        return switch (config.placementStrategy()) {
+            case FIXED_GRID -> getFixedGridPosition(currentIndex);
+            case NEXT_AVAILABLE -> findNextAvailablePosition();
+        };
+    }
+
+    /**
+     * Calculate position for template at given index using FIXED_GRID strategy.
+     * Layout: 6 templates per row, 3-block x-spacing, 5-block y-spacing between rows.
+     * First template at (-1, 1, 1) offset from devOrigin.
+     */
+    private Vec3i getFixedGridPosition(int index) {
+        int row = index / TEMPLATES_PER_ROW;
+        int col = index % TEMPLATES_PER_ROW;
+
+        int x = devOrigin.getX() - 1 - (col * X_SPACING);
+        int y = devOrigin.getY() + 1 + (row * Y_SPACING);
+        int z = devOrigin.getZ() + 1;
+
+        return new Vec3i(x, y, z);
+    }
+
+    /**
+     * Find the next available position by checking for existing blocks.
+     * Scans grid positions starting from nextSearchIndex until finding an empty spot.
+     */
+    private Vec3i findNextAvailablePosition() {
+        if (client == null || client.world == null) {
+            return getFixedGridPosition(currentIndex);
+        }
+
+        for (int searchIndex = nextSearchIndex; searchIndex < 1000; searchIndex++) {
+            Vec3i pos = getFixedGridPosition(searchIndex);
+            BlockPos blockPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+
+            if (client.world.getBlockState(blockPos).isAir()) {
+                nextSearchIndex = searchIndex + 1;
+                return pos;
             }
         }
+
+        return getFixedGridPosition(currentIndex);
     }
 }

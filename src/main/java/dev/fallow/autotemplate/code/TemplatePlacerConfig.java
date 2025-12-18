@@ -8,19 +8,22 @@ package dev.fallow.autotemplate.code;
  * @param afterArriveDelay   Ticks to wait after arriving at position
  * @param afterGiveItemDelay Ticks to wait after giving item to hotbar
  * @param afterPlaceDelay    Ticks to wait after placing a template
+ * @param placementStrategy  Strategy for determining template positions
  */
 public record TemplatePlacerConfig(
         double maxMoveDistance,
         int moveStepDelay,
         int afterArriveDelay,
         int afterGiveItemDelay,
-        int afterPlaceDelay
+        int afterPlaceDelay,
+        PlacementStrategy placementStrategy
 ) {
     public static final TemplatePlacerConfig DEFAULT = new TemplatePlacerConfig(
             10.0,   // maxMoveDistance
             1,      // moveStepDelay
             1,      // afterArriveDelay
             1,      // afterGiveItemDelay
-            1       // afterPlaceDelay
+            1,      // afterPlaceDelay
+            PlacementStrategy.NEXT_AVAILABLE  // placementStrategy
     );
 }

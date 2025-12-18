@@ -3,7 +3,7 @@
   "id": "autotemplate",
   "version": "${version}",
   "name": "AutoTemplate",
-  "description": "A mod to automate DiamondFire template placement.",
+  "description": "A simple mod to automate DiamondFire template placement.",
   "authors": ["fallow64"],
   "contact": {},
   "license": "MIT",

@@ -1,7 +1,7 @@
 package dev.fallow.autotemplate;
 
 import dev.dfonline.flint.FlintAPI;
-import dev.fallow.autotemplate.command.MainCommand;
+import dev.fallow.autotemplate.features.MainCommand;
 import dev.fallow.autotemplate.features.PacketListener;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
