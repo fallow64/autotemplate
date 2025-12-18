@@ -1,10 +1,8 @@
 {
   "required": true,
-  "package": "dev.fallow.dftc.mixin.client",
+  "package": "dev.fallow.autotemplate.mixin.client",
   "compatibilityLevel": "JAVA_21",
-  "client": [
-    "ExampleClientMixin"
-  ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   }

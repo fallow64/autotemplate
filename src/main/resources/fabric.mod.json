@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "id": "dftc",
+  "id": "autotemplate",
   "version": "${version}",
-  "name": "DFTC",
-  "description": "A Fabric mod",
-  "authors": [],
+  "name": "AutoTemplate",
+  "description": "A mod to automate DiamondFire template placement.",
+  "authors": ["fallow64"],
   "contact": {},
-  "license": "All-Rights-Reserved",
-  "icon": "assets/dftc/icon.png",
+  "license": "MIT",
+  "icon": "assets/autotemplate/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
-      "dev.fallow.dftc.DFTC"
+      "dev.fallow.autotemplate.AutoTemplateClient"
     ]
   },
   "mixins": [
-    "dftc.mixins.json"
+    "autotemplate.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.18.2",
