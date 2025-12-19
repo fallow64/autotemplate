@@ -2,14 +2,10 @@ package dev.fallow.autotemplate.config;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
-import dev.fallow.autotemplate.code.PlacementStrategy;
-import dev.isxander.yacl3.api.*;
 import dev.fallow.autotemplate.server.CodeClientServer;
-import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
-import dev.isxander.yacl3.api.controller.DoubleSliderControllerBuilder;
-import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
-import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
-import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
+import dev.fallow.autotemplate.template.strategy.PlacementStrategyType;
+import dev.isxander.yacl3.api.*;
+import dev.isxander.yacl3.api.controller.*;
 import net.minecraft.text.Text;
 
 public class ModMenuIntegration implements ModMenuApi {
@@ -90,18 +86,20 @@ public class ModMenuIntegration implements ModMenuApi {
                         .group(OptionGroup.createBuilder()
                                 .name(Text.literal("Placement Strategy"))
                                 .description(OptionDescription.of(Text.literal("How templates are positioned on the plot")))
-                                .option(Option.<PlacementStrategy>createBuilder()
+                                .option(Option.<PlacementStrategyType>createBuilder()
                                         .name(Text.literal("Strategy"))
                                         .description(OptionDescription.of(Text.literal(
-                                                "FIXED_GRID: Place at fixed positions based on index\n" +
-                                                "NEXT_AVAILABLE: Find next empty position by checking for blocks"
+                                                """
+                                                        FIXED_GRID: Place at fixed positions based on index
+                                                        NEXT_AVAILABLE: Find next empty position by checking for blocks
+                                                        COMPACT: Pack templates tightly along z-axis based on their lengths"""
                                         )))
                                         .binding(
-                                                PlacementStrategy.NEXT_AVAILABLE,
-                                                () -> AutoTemplateConfig.HANDLER.instance().placementStrategy,
-                                                newVal -> AutoTemplateConfig.HANDLER.instance().placementStrategy = newVal
+                                                PlacementStrategyType.NEXT_AVAILABLE,
+                                                () -> AutoTemplateConfig.HANDLER.instance().placementStrategyType,
+                                                newVal -> AutoTemplateConfig.HANDLER.instance().placementStrategyType = newVal
                                         )
-                                        .controller(opt -> EnumControllerBuilder.create(opt).enumClass(PlacementStrategy.class))
+                                        .controller(opt -> EnumControllerBuilder.create(opt).enumClass(PlacementStrategyType.class))
                                         .build())
                                 .build())
                         .build())

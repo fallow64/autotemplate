@@ -5,8 +5,8 @@ import dev.dfonline.flint.User;
 import dev.dfonline.flint.hypercube.Mode;
 import dev.dfonline.flint.hypercube.Plot;
 import dev.fallow.autotemplate.AutoTemplateClient;
-import dev.fallow.autotemplate.code.TemplatePlacer;
 import dev.fallow.autotemplate.config.AutoTemplateConfig;
+import dev.fallow.autotemplate.template.TemplatePlacer;
 import dev.fallow.autotemplate.util.TemplateUtil;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Vec3i;
@@ -22,7 +22,7 @@ import java.util.Map;
 
 /**
  * WebSocket server implementing the CodeClient Item API.
- *
+ * <p>
  * TODO: this is much more of a shim than an implementation.
  */
 public class CodeClientServer extends WebSocketServer {
@@ -186,9 +186,9 @@ public class CodeClientServer extends WebSocketServer {
         // Place templates
         Vec3i origin = plot.getDevOrigin();
         TemplatePlacer placer = new TemplatePlacer(
-            origin,
-            new ArrayList<>(queue), // Copy the queue
-            AutoTemplateConfig.HANDLER.instance().getTemplatePlacerConfig()
+                origin,
+                new ArrayList<>(queue), // Copy the queue
+                AutoTemplateConfig.HANDLER.instance().getTemplatePlacerConfig()
         );
 
         try {

@@ -1,4 +1,6 @@
-package dev.fallow.autotemplate.code;
+package dev.fallow.autotemplate.template;
+
+import dev.fallow.autotemplate.template.strategy.PlacementStrategy;
 
 /**
  * Configuration options for template placement timing and movement.
@@ -19,4 +21,5 @@ public record TemplatePlacerConfig(
         int afterGiveItemDelay,
         int afterPlaceDelay,
         PlacementStrategy placementStrategy
-) {}
+) {
+}

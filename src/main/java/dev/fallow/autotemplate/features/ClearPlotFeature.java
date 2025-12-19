@@ -1,6 +1,7 @@
 package dev.fallow.autotemplate.features;
 
 import dev.dfonline.flint.Flint;
+import dev.dfonline.flint.feature.impl.CommandSenderFeature;
 import dev.dfonline.flint.feature.trait.PacketListeningFeature;
 import dev.dfonline.flint.hypercube.Mode;
 import dev.dfonline.flint.util.result.EventResult;
@@ -67,7 +68,7 @@ public class ClearPlotFeature implements PacketListeningFeature {
         // send command (the next action is handled by inventory update)
         MinecraftClient client = Flint.getClient();
         if (client.player != null && client.player.networkHandler != null) {
-            client.player.networkHandler.sendChatCommand("plot clear");
+            CommandSenderFeature.queue("plot clear");
         }
     }
 

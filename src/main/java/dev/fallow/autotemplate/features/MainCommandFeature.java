@@ -9,9 +9,9 @@ import dev.dfonline.flint.hypercube.Mode;
 import dev.dfonline.flint.hypercube.Plot;
 import dev.dfonline.flint.util.message.impl.prefix.ErrorMessage;
 import dev.dfonline.flint.util.message.impl.prefix.InfoMessage;
-import dev.fallow.autotemplate.code.TemplatePlacer;
-import dev.fallow.autotemplate.code.TemplatePlacerConfig;
 import dev.fallow.autotemplate.config.AutoTemplateConfig;
+import dev.fallow.autotemplate.template.TemplatePlacer;
+import dev.fallow.autotemplate.template.TemplatePlacerConfig;
 import dev.fallow.autotemplate.util.TemplateUtil;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.command.CommandRegistryAccess;
@@ -36,28 +36,26 @@ public class MainCommandFeature implements CommandFeature {
     @Override
     public LiteralArgumentBuilder<FabricClientCommandSource> createCommand(LiteralArgumentBuilder<FabricClientCommandSource> builder, CommandRegistryAccess ctx) {
         return builder
-            .executes(this::showUsage)
-            .then(literal("inv").executes(this::runInventory))
-            .then(literal("hand").executes(this::runHand))
-            .then(literal("abort").executes(context -> {
-                if (TemplatePlacer.Runner.isRunning()) {
-                    TemplatePlacer.Runner.abort();
+                .executes(this::showUsage)
+                .then(literal("inv").executes(this::runInventory))
+                .then(literal("hand").executes(this::runHand))
+                .then(literal("abort").executes(context -> {
+                    if (TemplatePlacer.Runner.isRunning()) {
+                        TemplatePlacer.Runner.abort();
+                        return 0;
+                    } else {
+                        Flint.getUser().sendMessage(new ErrorMessage("No template placement in progress."));
+                        return 1;
+                    }
+                }))
+                .then(literal("plot").then(literal("clear").executes(context -> {
+                    if (ClearPlotFeature.isRunning()) {
+                        Flint.getUser().sendMessage(new ErrorMessage("Plot clear already in progress."));
+                        return 1;
+                    }
+                    ClearPlotFeature.start(() -> Flint.getUser().sendMessage(new InfoMessage("Plot successfully cleared!")));
                     return 0;
-                } else {
-                    Flint.getUser().sendMessage(new ErrorMessage("No template placement in progress."));
-                    return 1;
-                }
-            }))
-            .then(literal("plot").then(literal("clear").executes(context -> {
-                if (ClearPlotFeature.isRunning()) {
-                    Flint.getUser().sendMessage(new ErrorMessage("Plot clear already in progress."));
-                    return 1;
-                }
-                ClearPlotFeature.start(() -> {
-                    Flint.getUser().sendMessage(new InfoMessage("Plot successfully cleared!"));
-                });
-                return 0;
-            })));
+                })));
     }
 
     private int showUsage(CommandContext<FabricClientCommandSource> context) {

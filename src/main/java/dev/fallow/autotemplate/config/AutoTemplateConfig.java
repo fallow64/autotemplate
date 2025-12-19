@@ -2,15 +2,17 @@ package dev.fallow.autotemplate.config;
 
 import com.google.gson.GsonBuilder;
 import dev.fallow.autotemplate.AutoTemplateClient;
-import dev.fallow.autotemplate.code.PlacementStrategy;
-import dev.fallow.autotemplate.code.TemplatePlacerConfig;
+import dev.fallow.autotemplate.template.strategy.PlacementStrategyType;
+import dev.fallow.autotemplate.template.TemplatePlacerConfig;
 import dev.isxander.yacl3.config.v2.api.ConfigClassHandler;
 import dev.isxander.yacl3.config.v2.api.SerialEntry;
 import dev.isxander.yacl3.config.v2.api.serializer.GsonConfigSerializerBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.util.Identifier;
 
-/** YACL config saving */
+/**
+ * YACL config saving
+ */
 public class AutoTemplateConfig {
     public static ConfigClassHandler<AutoTemplateConfig> HANDLER = ConfigClassHandler.createBuilder(AutoTemplateConfig.class)
             .id(Identifier.of(AutoTemplateClient.MOD_ID, "config"))
@@ -40,7 +42,7 @@ public class AutoTemplateConfig {
     public int afterPlaceDelay = 1;
 
     @SerialEntry
-    public PlacementStrategy placementStrategy = PlacementStrategy.NEXT_AVAILABLE;
+    public PlacementStrategyType placementStrategyType = PlacementStrategyType.NEXT_AVAILABLE;
 
     @SerialEntry
     public boolean enableCodeClientServer = false;
@@ -56,7 +58,7 @@ public class AutoTemplateConfig {
                 afterArriveDelay,
                 afterGiveItemDelay,
                 afterPlaceDelay,
-                placementStrategy
+                placementStrategyType.getStrategy()
         );
     }
 }

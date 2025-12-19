@@ -1,6 +1,7 @@
 package dev.fallow.autotemplate;
 
 import dev.dfonline.flint.FlintAPI;
+import dev.dfonline.flint.feature.impl.CommandSenderFeature;
 import dev.fallow.autotemplate.config.AutoTemplateConfig;
 import dev.fallow.autotemplate.features.ClearPlotFeature;
 import dev.fallow.autotemplate.features.MainCommandFeature;
@@ -25,6 +26,7 @@ public class AutoTemplateClient implements ClientModInitializer {
         FlintAPI.confirmLocationWithLocate();
         FlintAPI.registerFeature(new MainCommandFeature());
         FlintAPI.registerFeature(new ClearPlotFeature());
+        FlintAPI.registerFeature(new CommandSenderFeature());
 
         // Start CodeClient server if enabled
         if (AutoTemplateConfig.HANDLER.instance().enableCodeClientServer) {
