@@ -1,15 +1,16 @@
 package dev.fallow.autotemplate;
 
 import dev.dfonline.flint.FlintAPI;
-import dev.fallow.autotemplate.features.MainCommand;
-import dev.fallow.autotemplate.features.PacketListener;
+import dev.fallow.autotemplate.config.AutoTemplateConfig;
+import dev.fallow.autotemplate.features.ClearPlotFeature;
+import dev.fallow.autotemplate.features.MainCommandFeature;
+import dev.fallow.autotemplate.server.CodeClientServer;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Main entry point for the AutoTemplate mod.
- * Registers commands and initializes the Flint API integration.
  */
 public class AutoTemplateClient implements ClientModInitializer {
     public static final String MOD_ID = "autotemplate";
@@ -17,8 +18,18 @@ public class AutoTemplateClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // setup YACL
+        AutoTemplateConfig.HANDLER.load();
+
+        // register FlintAPI stuff
         FlintAPI.confirmLocationWithLocate();
-        FlintAPI.registerFeature(new MainCommand());
-        FlintAPI.registerFeature(new PacketListener());
+        FlintAPI.registerFeature(new MainCommandFeature());
+        FlintAPI.registerFeature(new ClearPlotFeature());
+
+        // Start CodeClient server if enabled
+        if (AutoTemplateConfig.HANDLER.instance().enableCodeClientServer) {
+            CodeClientServer.startServer();
+        }
     }
+
 }

@@ -12,6 +12,9 @@
   "entrypoints": {
     "client": [
       "dev.fallow.autotemplate.AutoTemplateClient"
+    ],
+    "modmenu": [
+      "dev.fallow.autotemplate.config.ModMenuIntegration"
     ]
   },
   "mixins": [],
@@ -19,6 +22,7 @@
     "fabricloader": ">=0.18.2",
     "minecraft": "~1.21.8",
     "java": ">=21",
-    "fabric-api": "*"
+    "fabric-api": "*",
+    "yet_another_config_lib_v3": ">=${yacl_version}"
   }
 }

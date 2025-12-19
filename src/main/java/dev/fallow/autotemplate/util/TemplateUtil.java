@@ -4,6 +4,7 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.ArrayList;
@@ -16,6 +17,8 @@ import java.util.stream.Collectors;
  * Provides methods for identifying and filtering template items.
  */
 public class TemplateUtil {
+    private static final String DEFAULT_TEMPLATE_DATA = """
+            {"author":"AutoTemplate","name":"Generated Template","version":1,"code":"%s"}""";
     private static final String BUKKIT_VALUES_KEY = "PublicBukkitValues";
     private static final String TEMPLATE_DATA_KEY = "hypercube:codetemplatedata";
 
@@ -70,5 +73,20 @@ public class TemplateUtil {
         }
 
         return templates;
+    }
+
+    public static ItemStack defaultTemplateFromData(String uncompressedData) {
+        ItemStack stack = new ItemStack(Items.ENDER_CHEST, 1);
+
+        NbtCompound publicBukkitValues = new NbtCompound();
+        publicBukkitValues.putString(
+                TEMPLATE_DATA_KEY,
+                DEFAULT_TEMPLATE_DATA.formatted(uncompressedData)
+        );
+
+        NbtCompound customData = new NbtCompound();
+        customData.put("PublicBukkitValues", publicBukkitValues);
+        stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(customData));
+        return stack;
     }
 }

@@ -1,7 +1,9 @@
-package dev.fallow.autotemplate.code;
+package dev.fallow.autotemplate.features;
 
 import dev.dfonline.flint.Flint;
+import dev.dfonline.flint.feature.trait.PacketListeningFeature;
 import dev.dfonline.flint.hypercube.Mode;
+import dev.dfonline.flint.util.result.EventResult;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -23,8 +25,8 @@ import java.util.List;
  * Handles automated clearing of a DiamondFire plot.
  * Intercepts container packets to automatically click through the clear dialog.
  */
-public class ClearPlot {
-    private static ClearPlot active = null;
+public class ClearPlotFeature implements PacketListeningFeature {
+    private static ClearPlotFeature active = null;
     private static boolean initialized = false;
 
     private Step currentStep = Step.IDLE;
@@ -53,7 +55,7 @@ public class ClearPlot {
             throw new IllegalStateException("ClearPlot already running");
         }
 
-        active = new ClearPlot();
+        active = new ClearPlotFeature();
         active.callback = callback;
         active.currentStep = Step.WAIT_FOR_OPTIONS;
 
@@ -69,16 +71,24 @@ public class ClearPlot {
         }
     }
 
-    public static boolean onContainerUpdate(int containerId, int stateId, List<ItemStack> items) {
+    public static EventResult onContainerUpdate(InventoryS2CPacket packet) {
         if (active == null || active.currentStep == Step.IDLE || active.currentStep == Step.DONE) {
-            return false;
+            // not running
+            return EventResult.PASS;
         }
 
         MinecraftClient client = Flint.getClient();
-        if (client.player == null) return false;
+        if (client.player == null) {
+            // no player?
+            return EventResult.PASS;
+        }
+
+        int containerId = packet.syncId();
+        int stateId = packet.revision();
+        List<ItemStack> items = packet.contents();
 
         if (active.currentStep == Step.WAIT_FOR_OPTIONS) {
-            // Click on the options to set them (slots 9, 14, 15, 44)
+            // click on the options to set them (slots 9, 14, 15, 44)
             for (int slot : List.of(9, 14, 15, 44)) {
                 if (slot < items.size()) {
                     Int2ObjectMap<ItemStackHash> modified = Int2ObjectMaps.singleton(slot, ItemStackHash.EMPTY);
@@ -86,7 +96,8 @@ public class ClearPlot {
                 }
             }
             active.currentStep = Step.WAIT_FOR_CLEAR;
-            return true;
+            // prevent player from seeing gui update
+            return EventResult.CANCEL;
         }
 
         if (active.currentStep == Step.WAIT_FOR_CLEAR) {
@@ -101,29 +112,24 @@ public class ClearPlot {
                         active.callback.run();
                     }
                     active = null;
-                    return true;
+                    return EventResult.CANCEL;
                 }
             }
         }
 
-        return false;
+        return EventResult.PASS;
     }
 
-    /** Returns true if the packet should be cancelled. */
-    public static boolean handlePacket(Packet<?> packet) {
+    public EventResult onReceivePacket(Packet<?> packet) {
         if (active == null || active.currentStep == Step.IDLE || active.currentStep == Step.DONE) {
             // if ClearPlot is not active
-            return false;
+            return EventResult.PASS;
         } else if (packet instanceof InventoryS2CPacket inventoryPacket) {
             // if it's an inventory packet (and active)
-            return ClearPlot.onContainerUpdate(
-                    inventoryPacket.syncId(),
-                    inventoryPacket.revision(),
-                    inventoryPacket.contents()
-            );
+            return ClearPlotFeature.onContainerUpdate(inventoryPacket);
         } else {
             // it's not an inventory event so just continue on UNLESS its side effects from clearing
-            return packet instanceof PlaySoundFromEntityS2CPacket || packet instanceof OpenScreenS2CPacket || packet instanceof ScreenHandlerSlotUpdateS2CPacket;
+            return packet instanceof PlaySoundFromEntityS2CPacket || packet instanceof OpenScreenS2CPacket || packet instanceof ScreenHandlerSlotUpdateS2CPacket ? EventResult.CANCEL : EventResult.PASS;
         }
     }
 }

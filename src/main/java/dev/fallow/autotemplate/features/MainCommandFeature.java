@@ -9,8 +9,9 @@ import dev.dfonline.flint.hypercube.Mode;
 import dev.dfonline.flint.hypercube.Plot;
 import dev.dfonline.flint.util.message.impl.prefix.ErrorMessage;
 import dev.dfonline.flint.util.message.impl.prefix.InfoMessage;
-import dev.fallow.autotemplate.code.ClearPlot;
 import dev.fallow.autotemplate.code.TemplatePlacer;
+import dev.fallow.autotemplate.code.TemplatePlacerConfig;
+import dev.fallow.autotemplate.config.AutoTemplateConfig;
 import dev.fallow.autotemplate.util.TemplateUtil;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.command.CommandRegistryAccess;
@@ -25,7 +26,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
  * Client-side command for automated template placement.
  * Provides subcommands for placing templates and clearing plots.
  */
-public class MainCommand implements CommandFeature {
+public class MainCommandFeature implements CommandFeature {
 
     @Override
     public String commandName() {
@@ -48,11 +49,11 @@ public class MainCommand implements CommandFeature {
                 }
             }))
             .then(literal("plot").then(literal("clear").executes(context -> {
-                if (ClearPlot.isRunning()) {
+                if (ClearPlotFeature.isRunning()) {
                     Flint.getUser().sendMessage(new ErrorMessage("Plot clear already in progress."));
                     return 1;
                 }
-                ClearPlot.start(() -> {
+                ClearPlotFeature.start(() -> {
                     Flint.getUser().sendMessage(new InfoMessage("Plot successfully cleared!"));
                 });
                 return 0;
@@ -110,7 +111,8 @@ public class MainCommand implements CommandFeature {
         }
 
         Vec3i origin = plot.getDevOrigin();
-        TemplatePlacer placer = new TemplatePlacer(origin, templates);
+        TemplatePlacerConfig config = AutoTemplateConfig.HANDLER.instance().getTemplatePlacerConfig();
+        TemplatePlacer placer = new TemplatePlacer(origin, templates, config);
         try {
             placer.run();
         } catch (Exception e) {

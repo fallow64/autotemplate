@@ -28,7 +28,6 @@ public class TemplatePlacer {
     private static final int TEMPLATES_PER_ROW = 6;
     private static final int X_SPACING = 3;
     private static final int Y_SPACING = 5;
-    private static final double POSITION_TOLERANCE = 0.1;
 
     // Configuration
     private final Vec3i devOrigin;
@@ -100,10 +99,6 @@ public class TemplatePlacer {
     // ========================================
     // Constructors
     // ========================================
-
-    public TemplatePlacer(Vec3i devOrigin, List<ItemStack> templates) {
-        this(devOrigin, templates, TemplatePlacerConfig.DEFAULT);
-    }
 
     public TemplatePlacer(Vec3i devOrigin, List<ItemStack> templates, TemplatePlacerConfig config) {
         this.devOrigin = devOrigin;
@@ -186,7 +181,7 @@ public class TemplatePlacer {
         if (targetPos == null) {
             targetPos = new Vec3d(
                 currentTemplatePos.getX() - 0.5,
-                currentTemplatePos.getY() + 0.5,
+                currentTemplatePos.getY() + 2.0,
                 currentTemplatePos.getZ() + 0.5
             );
         }
@@ -194,7 +189,7 @@ public class TemplatePlacer {
         Vec3d currentPos = player.getPos();
         double verticalDistance = Math.abs(targetPos.y - currentPos.y);
 
-        if (verticalDistance <= POSITION_TOLERANCE) {
+        if (verticalDistance <= config.positionTolerance()) {
             state = PlaceState.TELEPORTING_HORIZONTAL;
         } else {
             Vec3d verticalTarget = new Vec3d(currentPos.x, targetPos.y, currentPos.z);
@@ -210,7 +205,7 @@ public class TemplatePlacer {
         Vec3d horizontalTarget = new Vec3d(targetPos.x, currentPos.y, targetPos.z);
         double distance = MovementUtil.horizontalDistance(currentPos, horizontalTarget);
 
-        if (distance <= POSITION_TOLERANCE) {
+        if (distance <= config.positionTolerance()) {
             targetPos = null;
             state = PlaceState.GIVING_ITEM;
             ticksUntilNext = config.afterArriveDelay();
